@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: transactions
+    // Document ID: auto-generated
+    // Fields:
+    //   - date: string (required, format: date)
+    //   - invoice_serial: string (optional)
+    //   - debit: number (required, >= 0)
+    //   - credit: number (required, >= 0)
+    //   - transaction_type: string (required, enum)
+    //   - payment_method: string (required, enum)
+    //   - notes: string (optional)
+    //   - created_at: timestamp (required)
+    //   - uid: string (required, matches auth.uid)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['date', 'debit', 'credit', 'transaction_type', 'payment_method', 'uid', 'created_at']) &&
+             data.date is string &&
+             data.debit is number && data.debit >= 0 &&
+             data.credit is number && data.credit >= 0 &&
+             data.transaction_type in ['يافت', 'حجز', 'قطع', 'فضة', 'الماظ', 'شراء كسر', 'مصروف', 'رصيد افتتاحي', 'أخرى'] &&
+             data.payment_method is list &&
+             data.uid == request.auth.uid &&
+             data.created_at is timestamp &&
+             (!('invoice_serial' in data) || data.invoice_serial is string) &&
+             (!('notes' in data) || data.notes is string) &&
+             (!('expense_type' in data) || data.expense_type is string) &&
+             (!('total_invoice_amount' in data) || data.total_invoice_amount is number) &&
+             (!('payment_details' in data) || data.payment_details is map);
+    }
+
+    match /transactions/{transactionId} {
+      allow read: if isAuthenticated() && isDocOwner();
+      allow create: if isAuthenticated() && isValidTransaction(request.resource.data) && uidUnchanged();
+      allow update: if isAuthenticated() && isDocOwner() && isValidTransaction(request.resource.data) && uidNotModified();
+      allow delete: if isAuthenticated() && isDocOwner();
+    }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+  }
+}

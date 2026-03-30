@@ -1,0 +1,70 @@
+{
+  "entities": {
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A financial transaction for the gold shop safe.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The date of the transaction."
+        },
+        "invoice_serial": {
+          "type": "string",
+          "description": "The serial number of the invoice."
+        },
+        "debit": {
+          "type": "number",
+          "description": "The debit amount (مدين)."
+        },
+        "credit": {
+          "type": "number",
+          "description": "The credit amount (دائن)."
+        },
+        "transaction_type": {
+          "type": "string",
+          "enum": ["يافت", "حجز", "قطع", "فضة", "الماظ", "شراء كسر", "مصروف", "رصيد افتتاحي", "أخرى"],
+          "description": "The type of transaction."
+        },
+        "expense_type": {
+          "type": "string",
+          "description": "The specific type of expense if transaction_type is 'مصروف'."
+        },
+        "total_invoice_amount": {
+          "type": "number",
+          "description": "The total amount of the invoice, used to calculate remaining balance for 'يافت'."
+        },
+        "payment_method": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The payment methods used (stored as array for checkbox support)."
+        },
+        "payment_details": {
+          "type": "object",
+          "description": "A map of payment methods to their respective amounts."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional notes about the transaction."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp when the transaction was created."
+        },
+        "uid": {
+          "type": "string",
+          "description": "The user ID who created the transaction."
+        }
+      },
+      "required": ["date", "debit", "credit", "transaction_type", "payment_method", "uid", "created_at"]
+    }
+  },
+  "firestore": {
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "A collection of transactions for the gold shop safe."
+    }
+  }
+}
